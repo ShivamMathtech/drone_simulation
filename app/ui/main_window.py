@@ -1,4 +1,5 @@
 from PyQt6 import QtCore, QtWidgets
+from PyQt6.QtWebEngineWidgets import QWebEngineView
 
 from app.core.simulation import SimulationEngine
 from app.ui.panels import ControlButton, PanelWidget, StatRow
@@ -85,10 +86,46 @@ class MainWindow(QtWidgets.QMainWindow):
     def _build_map_panel(self) -> PanelWidget:
         panel = PanelWidget("Tactical Map")
         layout = QtWidgets.QVBoxLayout(panel.body)
-        self.map_label = QtWidgets.QLabel("Map Overlay Placeholder")
-        self.map_label.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-        self.map_label.setStyleSheet("QLabel { background-color: #0f172a; padding: 20px; }")
-        layout.addWidget(self.map_label)
+        self.map_view = QWebEngineView()
+        self.map_view.setHtml(
+            """
+            <!DOCTYPE html>
+            <html lang="en">
+              <head>
+                <meta charset="utf-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+                <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+                <style>
+                  html, body, #map {
+                    margin: 0;
+                    height: 100%;
+                    width: 100%;
+                    background: #0f172a;
+                  }
+                </style>
+              </head>
+              <body>
+                <div id="map"></div>
+                <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+                <script>
+                  const map = L.map("map").setView([37.7749, -122.4194], 12);
+                  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap contributors'
+                  }).addTo(map);
+                  const drone = L.marker([37.7749, -122.4194]).addTo(map);
+                  const route = L.polyline([
+                    [37.7749, -122.4194],
+                    [37.7849, -122.4094],
+                    [37.7949, -122.4294]
+                  ], { color: "#38bdf8" }).addTo(map);
+                  map.fitBounds(route.getBounds());
+                </script>
+              </body>
+            </html>
+            """
+        )
+        layout.addWidget(self.map_view)
         return panel
 
     def _build_alerts_panel(self) -> PanelWidget:
